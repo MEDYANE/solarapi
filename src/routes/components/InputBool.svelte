@@ -21,14 +21,18 @@
   export let value: boolean = false;
   export let onChange: (value: boolean) => void = () => {};
 
-  function onClick(event: Event) {
-    const target = event.target as MdSwitch;
+  const fieldId = `md-switch-${crypto.randomUUID()}`;
+
+  // md-switch updates `selected` on the inner checkbox input/change — not before click bubbles.
+  // Reading `selected` in click often sees the *previous* value, so the bound flag never turns off.
+  function onHostChange(event: Event) {
+    const target = event.currentTarget as MdSwitch;
     value = target.selected;
     onChange(value);
   }
 </script>
 
-<label for={label} class="p-2 relative inline-flex items-center cursor-pointer">
-  <md-switch id={label} role={undefined} selected={value} on:click={onClick} />
+<label for={fieldId} class="p-2 relative inline-flex items-center cursor-pointer">
+  <md-switch id={fieldId} role={undefined} selected={value} on:change={onHostChange} />
   <span class="ml-3 body-large">{label}</span>
 </label>

@@ -19,6 +19,7 @@
 
   export let title: string = '';
   export let icon: string = '';
+  export let prominentValues = false;
   export let rows: {
     name: string;
     value: string;
@@ -36,7 +37,7 @@
     <md-divider />
   </div>
   <div class="w-full secondary-text">
-    <Table {rows} />
+    <Table {rows} {prominentValues} />
   </div>
   <div class="px-3">
     <slot />

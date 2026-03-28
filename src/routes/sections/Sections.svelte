@@ -19,8 +19,8 @@
 
   import type { BuildingInsightsResponse } from '../solar';
   import { findSolarConfig } from '../utils';
+  import MonthlySunshineOverlay from '../components/MonthlySunshineOverlay.svelte';
   import BuildingInsightsSection from './BuildingInsightsSection.svelte';
-  import DataLayersSection from './DataLayersSection.svelte';
   import SolarPotentialSection from './SolarPotentialSection.svelte';
 
   export let location: google.maps.LatLng;
@@ -72,17 +72,20 @@
     />
   {/if}
 
-  {#if buildingInsights && configId !== undefined}
+  {#if buildingInsights}
     <md-divider inset />
-    <DataLayersSection
-      bind:expandedSection
-      bind:showPanels
-      {googleMapsApiKey}
-      {buildingInsights}
-      {geometryLibrary}
-      {map}
-    />
+    {#key buildingInsights.name}
+      <MonthlySunshineOverlay
+        bind:expandedSection
+        {buildingInsights}
+        {geometryLibrary}
+        {googleMapsApiKey}
+        {map}
+      />
+    {/key}
+  {/if}
 
+  {#if buildingInsights && configId !== undefined}
     <md-divider inset />
     <SolarPotentialSection
       bind:expandedSection

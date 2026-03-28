@@ -20,9 +20,8 @@
   import { slide } from 'svelte/transition';
 
   import Expandable from '../components/Expandable.svelte';
-  import SummaryCard from '../components/SummaryCard.svelte';
-  import type { SolarPanelConfig } from '../solar';
   import Table from '../components/Table.svelte';
+  import type { SolarPanelConfig } from '../solar';
 
   /* eslint-disable @typescript-eslint/ban-ts-comment */
   // @ts-ignore
@@ -242,19 +241,42 @@
       </md-icon-button>
     </div>
 
-    <InputMoney
-      bind:value={energyCostPerKwhInput}
-      icon="paid"
-      label="Energy cost per kWh"
-      onChange={updateConfig}
-    />
+    <div class="flex flex-col space-y-1">
+      <InputMoney
+        bind:value={energyCostPerKwhInput}
+        icon="paid"
+        label="Energy cost per kWh"
+        onChange={updateConfig}
+      />
+      <p class="px-1 label-small outline-text leading-snug">
+        Use the per-kWh charge on your electricity bill, or divide your bill by kWh used. Your
+        utility’s published rate schedule has the official numbers for your plan.
+      </p>
+    </div>
 
-    <InputMoney
-      bind:value={solarIncentives}
-      icon="redeem"
-      label="Solar incentives"
-      onChange={updateConfig}
-    />
+    <div class="flex flex-col space-y-1">
+      <InputMoney
+        bind:value={solarIncentives}
+        icon="redeem"
+        label="Solar incentives"
+        onChange={updateConfig}
+      />
+      <p class="px-1 label-small outline-text leading-snug">
+        Check federal programs (e.g. IRS residential clean energy credit) with a tax professional;
+        for state, local, and utility rebates use your state energy office, your utility’s solar or
+        rebate pages,
+        <a
+          class="primary-text"
+          href="https://www.dsireusa.org/"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          DSIRE
+          <md-icon class="text-sm align-middle">open_in_new</md-icon>
+        </a>
+        , and your installer—then confirm what applies to you.
+      </p>
+    </div>
 
     <InputMoney
       bind:value={installationCostPerWatt}
@@ -336,85 +358,114 @@
         <md-icon slot="icon">open_in_new</md-icon>
       </md-filled-tonal-button>
     </div>
-  </div>
-</Expandable>
 
-<div class="absolute top-0 left-0">
-  {#if expandedSection == title}
-    <div class="flex flex-col space-y-2 m-2">
-      <SummaryCard
-        {icon}
-        {title}
-        rows={[
-          {
-            icon: 'energy_savings_leaf',
-            name: 'Yearly energy',
-            value: showNumber(
-              (solarPanelConfigs[configId]?.yearlyEnergyDcKwh ?? 0) * panelCapacityRatio,
-            ),
-            units: 'kWh',
-          },
-          {
-            icon: 'speed',
-            name: 'Installation size',
-            value: showNumber(installationSizeKw),
-            units: 'kW',
-          },
-          {
-            icon: 'request_quote',
-            name: 'Installation cost',
-            value: showMoney(installationCostTotal),
-          },
-          {
-            icon: [
-              'battery_0_bar',
-              'battery_1_bar',
-              'battery_2_bar',
-              'battery_3_bar',
-              'battery_4_bar',
-              'battery_5_bar',
-              'battery_full',
-            ][Math.floor(Math.min(Math.round(energyCovered * 100) / 100, 1) * 6)],
-            name: 'Energy covered',
-            value: Math.round(energyCovered * 100).toString(),
-            units: '%',
-          },
-        ]}
-      />
-    </div>
+    <div class="flex flex-col space-y-3 pt-2">
+      <div class="pt-1">
+        <md-divider />
+      </div>
 
-    <div class="mx-2 p-4 surface on-surface-text rounded-lg shadow-lg">
-      <div bind:this={costChart} />
-      <div class="w-full secondary-text">
-        <Table
-          rows={[
-            {
-              icon: 'wallet',
-              name: 'Cost without solar',
-              value: showMoney(totalCostWithoutSolar),
-            },
-            {
-              icon: 'wb_sunny',
-              name: 'Cost with solar',
-              value: showMoney(totalCostWithSolar),
-            },
-            {
-              icon: 'savings',
-              name: 'Savings',
-              value: showMoney(savings),
-            },
-            {
-              icon: 'balance',
-              name: 'Break even',
-              value:
-                breakEvenYear >= 0
-                  ? `${breakEvenYear + new Date().getFullYear() + 1} in ${breakEvenYear + 1}`
-                  : '--',
-              units: 'years',
-            },
-          ]}
-        />
+      <div
+        class="grid justify-items-stretch surface on-surface-text p-4 rounded-lg shadow-lg min-w-0"
+      >
+        <div class="grid grid-cols-2 gap-x-3 gap-y-1 min-w-0">
+          <div class="min-w-0 flex flex-col border-r pr-3" style="border-color: var(--md-sys-color-outline-variant)">
+            <div class="flex items-center gap-1 primary-text min-w-0">
+              <md-icon class="w-7 shrink-0">{icon}</md-icon>
+              <p class="title-medium leading-tight"><b>{title}</b></p>
+            </div>
+            <div class="py-2 w-full">
+              <md-divider />
+            </div>
+            <div class="w-full secondary-text min-w-0">
+              <Table
+                prominentValues
+                compact
+                rows={[
+                  {
+                    icon: 'energy_savings_leaf',
+                    name: 'Yearly energy',
+                    value: showNumber(
+                      (solarPanelConfigs[configId]?.yearlyEnergyDcKwh ?? 0) * panelCapacityRatio,
+                    ),
+                    units: 'kWh',
+                  },
+                  {
+                    icon: 'speed',
+                    name: 'Installation size',
+                    value: showNumber(installationSizeKw),
+                    units: 'kW',
+                  },
+                  {
+                    icon: 'request_quote',
+                    name: 'Installation cost',
+                    value: showMoney(installationCostTotal),
+                  },
+                  {
+                    icon: [
+                      'battery_0_bar',
+                      'battery_1_bar',
+                      'battery_2_bar',
+                      'battery_3_bar',
+                      'battery_4_bar',
+                      'battery_5_bar',
+                      'battery_full',
+                    ][Math.floor(Math.min(Math.round(energyCovered * 100) / 100, 1) * 6)],
+                    name: 'Energy covered',
+                    value: Math.round(energyCovered * 100).toString(),
+                    units: '%',
+                  },
+                ]}
+              />
+            </div>
+          </div>
+
+          <div class="min-w-0 flex flex-col pl-1">
+            <div class="flex items-center gap-1 primary-text min-w-0">
+              <md-icon class="w-7 shrink-0">compare_arrows</md-icon>
+              <p class="title-medium leading-tight"><b>Lifetime cost comparison</b></p>
+            </div>
+            <div class="py-2 w-full">
+              <md-divider />
+            </div>
+            <div class="w-full secondary-text min-w-0">
+              <Table
+                prominentValues
+                compact
+                rows={[
+                  {
+                    icon: 'wallet',
+                    name: 'Cost without solar',
+                    value: showMoney(totalCostWithoutSolar),
+                  },
+                  {
+                    icon: 'wb_sunny',
+                    name: 'Cost with solar',
+                    value: showMoney(totalCostWithSolar),
+                  },
+                  {
+                    icon: 'savings',
+                    name: 'Savings',
+                    value: showMoney(savings),
+                  },
+                  {
+                    icon: 'balance',
+                    name: 'Break even',
+                    value:
+                      breakEvenYear >= 0
+                        ? `${breakEvenYear + new Date().getFullYear() + 1} in ${breakEvenYear + 1}`
+                        : '--',
+                    units: 'years',
+                  },
+                ]}
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="p-4 surface on-surface-text rounded-lg shadow-lg">
+        <div bind:this={costChart} />
       </div>
     </div>
-  {/if}
-</div>
+  </div>
+</Expandable>

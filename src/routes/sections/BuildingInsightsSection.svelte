@@ -17,7 +17,6 @@
 <script lang="ts">
   /* global google */
 
-  import type { MdDialog } from '@material/web/dialog/dialog';
   import Expandable from '../components/Expandable.svelte';
   import {
     type BuildingInsightsResponse,
@@ -25,7 +24,6 @@
     findClosestBuilding,
     type SolarPanelConfig,
   } from '../solar';
-  import Show from '../components/Show.svelte';
   import SummaryCard from '../components/SummaryCard.svelte';
   import { createPalette, normalize, rgbToColor } from '../visualize';
   import { panelsPalette } from '../colors';
@@ -47,11 +45,10 @@
   export let map: google.maps.Map;
 
   const icon = 'home';
-  const title = 'Building Insights endpoint';
+  const title = 'Building insights';
 
   let requestSent = false;
   let requestError: RequestError | undefined;
-  let apiResponseDialog: MdDialog;
 
   let panelConfig: SolarPanelConfig | undefined;
   $: if (buildingInsights && configId !== undefined) {
@@ -152,114 +149,75 @@
     <md-circular-progress four-color indeterminate />
   </div>
 {:else if configId !== undefined && panelConfig}
-  <Expandable
-    bind:section={expandedSection}
-    {icon}
-    {title}
-    subtitle={`Yearly energy: ${(
-      (panelConfig.yearlyEnergyDcKwh * panelCapacityRatio) /
-      1000
-    ).toFixed(2)} MWh`}
-  >
-    <div class="flex flex-col space-y-2 px-2">
-      <span class="outline-text label-medium">
-        <b>{title}</b> provides data on the location, dimensions & solar potential of a building.
-      </span>
-
-      <InputPanelsCount
-        bind:configId
-        solarPanelConfigs={buildingInsights.solarPotential.solarPanelConfigs}
-      />
-      <NumberInput
-        bind:value={panelCapacityWatts}
-        icon="bolt"
-        label="Panel capacity"
-        suffix="Watts"
-      />
-      <InputBool bind:value={showPanels} label="Solar panels" />
-
-      <div class="grid justify-items-end">
-        <md-filled-tonal-button role={undefined} on:click={() => apiResponseDialog.show()}>
-          API response
-        </md-filled-tonal-button>
+  <Expandable bind:section={expandedSection} {icon} {title}>
+    <div class="flex flex-col space-y-4 px-2 pb-2">
+      <div class="flex flex-col space-y-2">
+        <InputPanelsCount
+          bind:configId
+          solarPanelConfigs={buildingInsights.solarPotential.solarPanelConfigs}
+        />
+        <NumberInput
+          bind:value={panelCapacityWatts}
+          icon="bolt"
+          label="Panel capacity"
+          suffix="Watts"
+        />
+        <InputBool bind:value={showPanels} label="Solar panels" />
       </div>
 
-      <md-dialog bind:this={apiResponseDialog}>
-        <div slot="headline">
-          <div class="flex items-center primary-text">
-            <md-icon>{icon}</md-icon>
-            <b>&nbsp;{title}</b>
-          </div>
+      <SummaryCard
+        {icon}
+        {title}
+        rows={[
+          {
+            icon: 'wb_sunny',
+            name: 'Annual sunshine',
+            value: showNumber(buildingInsights.solarPotential.maxSunshineHoursPerYear),
+            units: 'hr',
+          },
+          {
+            icon: 'square_foot',
+            name: 'Roof area',
+            value: showNumber(buildingInsights.solarPotential.wholeRoofStats.areaMeters2),
+            units: 'm²',
+          },
+          {
+            icon: 'solar_power',
+            name: 'Max panel count',
+            value: showNumber(buildingInsights.solarPotential.solarPanels.length),
+            units: 'panels',
+          },
+          {
+            icon: 'co2',
+            name: 'CO₂ savings',
+            value: showNumber(buildingInsights.solarPotential.carbonOffsetFactorKgPerMwh),
+            units: 'Kg/MWh',
+          },
+        ]}
+      />
+
+      <div class="p-4 w-full surface on-surface-text rounded-lg shadow-md">
+        <div class="flex justify-around">
+          <Gauge
+            icon="solar_power"
+            title="Panels count"
+            label={showNumber(panelConfig.panelsCount)}
+            labelSuffix={`/ ${showNumber(solarPanels.length)}`}
+            max={solarPanels.length}
+            value={panelConfig.panelsCount}
+          />
+
+          <Gauge
+            icon="energy_savings_leaf"
+            title="Yearly energy"
+            label={showNumber((panelConfig?.yearlyEnergyDcKwh ?? 0) * panelCapacityRatio)}
+            labelSuffix="KWh"
+            max={buildingInsights.solarPotential.solarPanelConfigs.slice(-1)[0]
+              .yearlyEnergyDcKwh * panelCapacityRatio}
+            value={panelConfig.yearlyEnergyDcKwh * panelCapacityRatio}
+          />
         </div>
-        <div slot="content">
-          <Show value={buildingInsights} label="buildingInsightsResponse" />
-        </div>
-        <div slot="actions">
-          <md-text-button role={undefined} on:click={() => apiResponseDialog.close()}>
-            Close
-          </md-text-button>
-        </div>
-      </md-dialog>
+      </div>
     </div>
   </Expandable>
-
-  {#if expandedSection == title}
-    <div class="absolute top-0 left-0 w-72">
-      <div class="flex flex-col space-y-2 m-2">
-        <SummaryCard
-          {icon}
-          {title}
-          rows={[
-            {
-              icon: 'wb_sunny',
-              name: 'Annual sunshine',
-              value: showNumber(buildingInsights.solarPotential.maxSunshineHoursPerYear),
-              units: 'hr',
-            },
-            {
-              icon: 'square_foot',
-              name: 'Roof area',
-              value: showNumber(buildingInsights.solarPotential.wholeRoofStats.areaMeters2),
-              units: 'm²',
-            },
-            {
-              icon: 'solar_power',
-              name: 'Max panel count',
-              value: showNumber(buildingInsights.solarPotential.solarPanels.length),
-              units: 'panels',
-            },
-            {
-              icon: 'co2',
-              name: 'CO₂ savings',
-              value: showNumber(buildingInsights.solarPotential.carbonOffsetFactorKgPerMwh),
-              units: 'Kg/MWh',
-            },
-          ]}
-        />
-
-        <div class="p-4 w-full surface on-surface-text rounded-lg shadow-md">
-          <div class="flex justify-around">
-            <Gauge
-              icon="solar_power"
-              title="Panels count"
-              label={showNumber(panelConfig.panelsCount)}
-              labelSuffix={`/ ${showNumber(solarPanels.length)}`}
-              max={solarPanels.length}
-              value={panelConfig.panelsCount}
-            />
-
-            <Gauge
-              icon="energy_savings_leaf"
-              title="Yearly energy"
-              label={showNumber((panelConfig?.yearlyEnergyDcKwh ?? 0) * panelCapacityRatio)}
-              labelSuffix="KWh"
-              max={buildingInsights.solarPotential.solarPanelConfigs.slice(-1)[0]
-                .yearlyEnergyDcKwh * panelCapacityRatio}
-              value={panelConfig.yearlyEnergyDcKwh * panelCapacityRatio}
-            />
-          </div>
-        </div>
-      </div>
-    </div>
-  {/if}
 {/if}
